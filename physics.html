@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>4D Physics - Gravity & Collision Simulation</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 100%);
+            color: #00ff88;
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        #container {
+            display: flex;
+            height: 100vh;
+        }
+
+        #canvas-wrapper {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        canvas {
+            background: #000;
+            border: 2px solid #00ff88;
+            box-shadow: 0 0 20px rgba(0, 255, 136, 0.3);
+        }
+
+        #controls {
+            width: 340px;
+            background: rgba(10, 10, 10, 0.9);
+            padding: 20px;
+            overflow-y: auto;
+            border-left: 2px solid #00ff88;
+        }
+
+        h1 {
+            font-size: 22px;
+            margin-bottom: 15px;
+            text-align: center;
+            text-shadow: 0 0 10px #00ff88;
+        }
+
+        .subtitle {
+            font-size: 12px;
+            text-align: center;
+            color: #00ccff;
+            margin-bottom: 20px;
+        }
+
+        .control-group {
+            margin-bottom: 18px;
+            padding: 12px;
+            background: rgba(0, 255, 136, 0.05);
+            border: 1px solid #00ff88;
+            border-radius: 5px;
+        }
+
+        .control-group h3 {
+            margin-bottom: 8px;
+            color: #00ccff;
+            font-size: 13px;
+        }
+
+        label {
+            display: block;
+            margin: 6px 0 3px;
+            font-size: 11px;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            margin: 4px 0;
+        }
+
+        input[type="checkbox"] {
+            margin-right: 8px;
+        }
+
+        select, button {
+            width: 100%;
+            padding: 8px;
+            margin: 4px 0;
+            background: #0a0a0a;
+            color: #00ff88;
+            border: 1px solid #00ff88;
+            border-radius: 3px;
+            cursor: pointer;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+        }
+
+        button:hover {
+            background: #00ff88;
+            color: #0a0a0a;
+        }
+
+        button.danger {
+            border-color: #ff0066;
+            color: #ff0066;
+        }
+
+        button.danger:hover {
+            background: #ff0066;
+            color: #0a0a0a;
+        }
+
+        button.warning {
+            border-color: #ffaa00;
+            color: #ffaa00;
+        }
+
+        button.warning:hover {
+            background: #ffaa00;
+            color: #0a0a0a;
+        }
+
+        .value-display {
+            display: inline-block;
+            float: right;
+            color: #00ccff;
+        }
+
+        #info {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 12px;
+            border: 1px solid #00ff88;
+            font-size: 11px;
+            max-width: 280px;
+            line-height: 1.6;
+        }
+
+        #info div {
+            margin: 3px 0;
+        }
+
+        .stat-label {
+            color: #00ff88;
+            display: inline-block;
+            width: 120px;
+        }
+
+        .stat-value {
+            color: #00ccff;
+            font-weight: bold;
+        }
+
+        .button-row {
+            display: flex;
+            gap: 5px;
+            margin: 5px 0;
+        }
+
+        .button-row button {
+            flex: 1;
+        }
+
+        .gravity-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .axis-control {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 8px;
+            border-radius: 3px;
+        }
+
+        .axis-control label {
+            font-size: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div id="container">
+        <div id="canvas-wrapper">
+            <canvas id="canvas"></canvas>
+            <div id="info">
+                <div><span class="stat-label">FPS:</span> <span class="stat-value" id="fps">0</span></div>
+                <div><span class="stat-label">Objects:</span> <span class="stat-value" id="object-count">0</span></div>
+                <div><span class="stat-label">Collisions:</span> <span class="stat-value" id="collision-count">0</span></div>
+                <div><span class="stat-label">Energy:</span> <span class="stat-value" id="energy">0</span></div>
+                <div style="margin-top: 8px; color: #888; font-size: 10px;">
+                    Yellow arrows = velocity<br>
+                    Dotted box = 4D boundary
+                </div>
+            </div>
+        </div>
+
+        <div id="controls">
+            <h1>4D PHYSICS</h1>
+            <div class="subtitle">Gravity & Collision Simulation</div>
+
+            <div class="control-group">
+                <h3>Spawn Objects</h3>
+                <select id="object-type">
+                    <option value="tesseract">Tesseract (8-cell)</option>
+                    <option value="16cell">16-Cell</option>
+                    <option value="24cell">24-Cell</option>
+                    <option value="5cell">5-Cell (Simplex)</option>
+                </select>
+                <button id="spawn-object">Spawn Object</button>
+                <button id="spawn-rain" class="warning">Spawn 10 Objects</button>
+                <button id="clear-objects" class="danger">Clear All</button>
+            </div>
+
+            <div class="control-group">
+                <h3>4D Gravity Vector</h3>
+                <div class="gravity-grid">
+                    <div class="axis-control">
+                        <label>
+                            X: <span class="value-display" id="gravity-x-val">0</span>
+                            <input type="range" id="gravity-x" min="-0.2" max="0.2" step="0.01" value="0">
+                        </label>
+                    </div>
+                    <div class="axis-control">
+                        <label>
+                            Y: <span class="value-display" id="gravity-y-val">0.05</span>
+                            <input type="range" id="gravity-y" min="-0.2" max="0.2" step="0.01" value="0.05">
+                        </label>
+                    </div>
+                    <div class="axis-control">
+                        <label>
+                            Z: <span class="value-display" id="gravity-z-val">0</span>
+                            <input type="range" id="gravity-z" min="-0.2" max="0.2" step="0.01" value="0">
+                        </label>
+                    </div>
+                    <div class="axis-control">
+                        <label>
+                            W: <span class="value-display" id="gravity-w-val">0</span>
+                            <input type="range" id="gravity-w" min="-0.2" max="0.2" step="0.01" value="0">
+                        </label>
+                    </div>
+                </div>
+                <div style="margin-top: 8px; font-size: 10px; color: #888;">
+                    Gravity can pull in any 4D direction!
+                </div>
+            </div>
+
+            <div class="control-group">
+                <h3>Physics Properties</h3>
+                <label>
+                    Restitution (Bounciness): <span class="value-display" id="restitution-val">0.8</span>
+                    <input type="range" id="restitution" min="0" max="1" step="0.05" value="0.8">
+                </label>
+                <label>
+                    Friction (Damping): <span class="value-display" id="friction-val">0.99</span>
+                    <input type="range" id="friction" min="0.9" max="1" step="0.01" value="0.99">
+                </label>
+            </div>
+
+            <div class="control-group">
+                <h3>Visualization</h3>
+                <label>
+                    <input type="checkbox" id="show-vertices" checked>
+                    Show Vertices
+                </label>
+                <label>
+                    <input type="checkbox" id="show-edges" checked>
+                    Show Edges
+                </label>
+                <label>
+                    <input type="checkbox" id="show-bounds" checked>
+                    Show Boundaries
+                </label>
+                <label>
+                    <input type="checkbox" id="depth-fade" checked>
+                    Depth Fading
+                </label>
+                <label>
+                    Projection Distance: <span class="value-display" id="proj-val">3</span>
+                    <input type="range" id="projection-distance" min="1" max="10" step="0.1" value="3">
+                </label>
+                <label>
+                    Scale: <span class="value-display" id="scale-val">150</span>
+                    <input type="range" id="scale" min="50" max="300" step="10" value="150">
+                </label>
+            </div>
+
+            <div class="control-group">
+                <h3>Simulation Control</h3>
+                <button id="pause">Pause</button>
+                <div class="button-row">
+                    <button id="reset">Stop Motion</button>
+                    <button id="explode" class="warning">Explode!</button>
+                </div>
+            </div>
+
+            <div style="margin-top: 15px; padding: 10px; background: rgba(0, 255, 136, 0.05); border: 1px solid #00ff88; border-radius: 5px; font-size: 10px; line-height: 1.5;">
+                <div style="color: #00ccff; margin-bottom: 5px; font-weight: bold;">About 4D Physics:</div>
+                Objects bounce in a 4D hypercube with gravity in any of the 4 dimensions. Collision detection uses 4D distance calculations. Watch objects disappear and reappear as they rotate through the 4th dimension!
+            </div>
+        </div>
+    </div>
+
+    <script src="4d-engine.js"></script>
+    <script src="physics-simulation.js"></script>
+</body>
+</html>

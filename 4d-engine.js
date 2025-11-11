@@ -364,4 +364,244 @@ class Object4D {
     getTransformedVertices() {
         return this.vertices.map(v => v.add(this.position));
     }
+
+    // Calculate bounding sphere radius
+    getBoundingRadius() {
+        let maxDist = 0;
+        for (const v of this.vertices) {
+            const dist = v.magnitude();
+            if (dist > maxDist) maxDist = dist;
+        }
+        return maxDist;
+    }
+
+    // Get center of mass (centroid)
+    getCentroid() {
+        if (this.vertices.length === 0) return new Vector4D(0, 0, 0, 0);
+        let sum = new Vector4D(0, 0, 0, 0);
+        for (const v of this.vertices) {
+            sum = sum.add(v);
+        }
+        return sum.scale(1 / this.vertices.length);
+    }
+}
+
+// Physics-enabled 4D Object
+class PhysicsObject4D extends Object4D {
+    constructor() {
+        super();
+        this.velocity = new Vector4D(0, 0, 0, 0);
+        this.acceleration = new Vector4D(0, 0, 0, 0);
+        this.angularVelocity = { xy: 0, xz: 0, xw: 0, yz: 0, yw: 0, zw: 0 };
+        this.mass = 1.0;
+        this.radius = 1.0; // Bounding sphere radius
+        this.restitution = 0.8; // Bounciness (0-1)
+        this.friction = 0.99; // Velocity damping
+    }
+
+    // Factory methods that return PhysicsObject4D instead of Object4D
+    static createTesseract() {
+        const obj = new PhysicsObject4D();
+        const base = Object4D.createTesseract();
+        obj.vertices = base.vertices;
+        obj.edges = base.edges;
+        obj.color = base.color;
+        obj.radius = obj.getBoundingRadius();
+        return obj;
+    }
+
+    static create16Cell() {
+        const obj = new PhysicsObject4D();
+        const base = Object4D.create16Cell();
+        obj.vertices = base.vertices;
+        obj.edges = base.edges;
+        obj.color = base.color;
+        obj.radius = obj.getBoundingRadius();
+        return obj;
+    }
+
+    static create24Cell() {
+        const obj = new PhysicsObject4D();
+        const base = Object4D.create24Cell();
+        obj.vertices = base.vertices;
+        obj.edges = base.edges;
+        obj.color = base.color;
+        obj.radius = obj.getBoundingRadius();
+        return obj;
+    }
+
+    static create5Cell() {
+        const obj = new PhysicsObject4D();
+        const base = Object4D.create5Cell();
+        obj.vertices = base.vertices;
+        obj.edges = base.edges;
+        obj.color = base.color;
+        obj.radius = obj.getBoundingRadius();
+        return obj;
+    }
+
+    static create120Cell() {
+        const obj = new PhysicsObject4D();
+        const base = Object4D.create120Cell();
+        obj.vertices = base.vertices;
+        obj.edges = base.edges;
+        obj.color = base.color;
+        obj.radius = obj.getBoundingRadius();
+        return obj;
+    }
+
+    static createHypersphere(resolution = 80) {
+        const obj = new PhysicsObject4D();
+        const base = Object4D.createHypersphere(resolution);
+        obj.vertices = base.vertices;
+        obj.edges = base.edges;
+        obj.color = base.color;
+        obj.radius = obj.getBoundingRadius();
+        return obj;
+    }
+
+    // Apply force to object
+    applyForce(force) {
+        this.acceleration = this.acceleration.add(force.scale(1 / this.mass));
+    }
+
+    // Update physics
+    updatePhysics(deltaTime = 1) {
+        // Update velocity
+        this.velocity = this.velocity.add(this.acceleration.scale(deltaTime));
+
+        // Apply friction
+        this.velocity = this.velocity.scale(this.friction);
+
+        // Update position
+        this.position = this.position.add(this.velocity.scale(deltaTime));
+
+        // Update rotation
+        for (const plane in this.angularVelocity) {
+            this.rotation[plane] += this.angularVelocity[plane] * deltaTime;
+        }
+
+        // Apply angular friction
+        for (const plane in this.angularVelocity) {
+            this.angularVelocity[plane] *= 0.98;
+        }
+
+        // Reset acceleration
+        this.acceleration = new Vector4D(0, 0, 0, 0);
+    }
+}
+
+// 4D Physics Engine
+class Physics4D {
+    // Check collision between two spheres in 4D
+    static checkCollision(obj1, obj2) {
+        const distance = obj1.position.subtract(obj2.position).magnitude();
+        const minDistance = obj1.radius + obj2.radius;
+        return distance < minDistance;
+    }
+
+    // Resolve collision between two objects
+    static resolveCollision(obj1, obj2) {
+        const diff = obj1.position.subtract(obj2.position);
+        const distance = diff.magnitude();
+        const minDistance = obj1.radius + obj2.radius;
+
+        if (distance < minDistance && distance > 0) {
+            // Normal vector
+            const normal = diff.normalize();
+
+            // Relative velocity
+            const relVel = obj1.velocity.subtract(obj2.velocity);
+            const velAlongNormal = relVel.dot(normal);
+
+            // Don't resolve if objects are separating
+            if (velAlongNormal > 0) return;
+
+            // Calculate restitution
+            const e = Math.min(obj1.restitution, obj2.restitution);
+
+            // Calculate impulse scalar
+            const j = -(1 + e) * velAlongNormal;
+            const impulse = j / (1 / obj1.mass + 1 / obj2.mass);
+
+            // Apply impulse
+            const impulseVec = normal.scale(impulse);
+            obj1.velocity = obj1.velocity.add(impulseVec.scale(1 / obj1.mass));
+            obj2.velocity = obj2.velocity.subtract(impulseVec.scale(1 / obj2.mass));
+
+            // Separate objects to prevent overlap
+            const overlap = minDistance - distance;
+            const separation = normal.scale(overlap / 2);
+            obj1.position = obj1.position.add(separation);
+            obj2.position = obj2.position.subtract(separation);
+
+            // Add some angular velocity for rotation on collision
+            const impactStrength = impulse * 0.01;
+            obj1.angularVelocity.xy += (Math.random() - 0.5) * impactStrength;
+            obj1.angularVelocity.xw += (Math.random() - 0.5) * impactStrength;
+            obj1.angularVelocity.zw += (Math.random() - 0.5) * impactStrength;
+            obj2.angularVelocity.xy += (Math.random() - 0.5) * impactStrength;
+            obj2.angularVelocity.xw += (Math.random() - 0.5) * impactStrength;
+            obj2.angularVelocity.zw += (Math.random() - 0.5) * impactStrength;
+        }
+    }
+
+    // Check and resolve boundary collision (4D hypercube)
+    static resolveBoundaryCollision(obj, bounds) {
+        let collided = false;
+
+        // Check X bounds
+        if (obj.position.x - obj.radius < -bounds.x) {
+            obj.position.x = -bounds.x + obj.radius;
+            obj.velocity.x = Math.abs(obj.velocity.x) * obj.restitution;
+            collided = true;
+        } else if (obj.position.x + obj.radius > bounds.x) {
+            obj.position.x = bounds.x - obj.radius;
+            obj.velocity.x = -Math.abs(obj.velocity.x) * obj.restitution;
+            collided = true;
+        }
+
+        // Check Y bounds
+        if (obj.position.y - obj.radius < -bounds.y) {
+            obj.position.y = -bounds.y + obj.radius;
+            obj.velocity.y = Math.abs(obj.velocity.y) * obj.restitution;
+            collided = true;
+        } else if (obj.position.y + obj.radius > bounds.y) {
+            obj.position.y = bounds.y - obj.radius;
+            obj.velocity.y = -Math.abs(obj.velocity.y) * obj.restitution;
+            collided = true;
+        }
+
+        // Check Z bounds
+        if (obj.position.z - obj.radius < -bounds.z) {
+            obj.position.z = -bounds.z + obj.radius;
+            obj.velocity.z = Math.abs(obj.velocity.z) * obj.restitution;
+            collided = true;
+        } else if (obj.position.z + obj.radius > bounds.z) {
+            obj.position.z = bounds.z - obj.radius;
+            obj.velocity.z = -Math.abs(obj.velocity.z) * obj.restitution;
+            collided = true;
+        }
+
+        // Check W bounds (4th dimension!)
+        if (obj.position.w - obj.radius < -bounds.w) {
+            obj.position.w = -bounds.w + obj.radius;
+            obj.velocity.w = Math.abs(obj.velocity.w) * obj.restitution;
+            collided = true;
+        } else if (obj.position.w + obj.radius > bounds.w) {
+            obj.position.w = bounds.w - obj.radius;
+            obj.velocity.w = -Math.abs(obj.velocity.w) * obj.restitution;
+            collided = true;
+        }
+
+        // Add rotation on boundary collision
+        if (collided) {
+            const impactStrength = obj.velocity.magnitude() * 0.02;
+            obj.angularVelocity.xy += (Math.random() - 0.5) * impactStrength;
+            obj.angularVelocity.xw += (Math.random() - 0.5) * impactStrength;
+            obj.angularVelocity.zw += (Math.random() - 0.5) * impactStrength;
+        }
+
+        return collided;
+    }
 }

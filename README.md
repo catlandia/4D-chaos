@@ -2,6 +2,23 @@
 
 An interactive real-time visualization of four-dimensional objects projected into 2D space. Experience the mind-bending beauty of tesseracts, 16-cells, 24-cells, and other hyperdimensional shapes rotating through all six planes of 4D space.
 
+## Two Simulation Modes
+
+### 1. Visualization Mode (`index.html`)
+Pure visual exploration of 4D objects with rotation controls and chaos mode.
+
+### 2. Physics Mode (`physics.html`)
+**Full 4D physics simulation** with gravity, collisions, and real-time dynamics:
+- **4D Gravity**: Apply gravitational force in any of the 4 dimensions (X, Y, Z, or W!)
+- **Collision Detection**: Sphere-based collision in 4D space
+- **Object Interactions**: Objects bounce off each other and the 4D boundary
+- **Dynamic Properties**: Adjustable restitution (bounciness) and friction
+- **Energy Conservation**: Real-time energy tracking (kinetic + potential)
+- **Spawn Controls**: Rain objects, spawn specific types, or trigger explosions
+- **Visual Debugging**: Velocity vectors and boundary visualization
+
+Watch 4D objects fall, bounce, and collide in ways impossible in our 3D world!
+
 ## Features
 
 ### 4D Objects
@@ -56,6 +73,44 @@ Each slider controls the angular velocity in radians per frame.
 #### Chaos Mode
 - **Enable Chaos**: Activate chaotic rotation variations
 - **Chaos Intensity**: Control how much the rotations vary
+
+## Physics Mode Usage
+
+Open `physics.html` for the full physics simulation experience.
+
+### Controls
+
+#### Spawning Objects
+- **Spawn Object**: Add a single object of the selected type
+- **Spawn 10 Objects**: Create a rain of 10 random objects
+- **Clear All**: Remove all objects from the simulation
+
+#### 4D Gravity Control
+Set gravity direction in **any of the 4 dimensions**:
+- **X, Y, Z**: Standard 3D gravity directions
+- **W**: Gravity in the 4th dimension (objects fall "ana" or "kata")
+
+Try setting gravity in the W direction to watch objects disappear and reappear as they fall through 4D space!
+
+#### Physics Properties
+- **Restitution**: How bouncy objects are (0 = no bounce, 1 = perfect bounce)
+- **Friction**: Air resistance and damping (lower = more drag)
+
+#### Simulation Controls
+- **Pause/Resume**: Freeze or continue the simulation
+- **Stop Motion**: Set all velocities to zero
+- **Explode!**: Apply outward force from center to all objects
+
+### Understanding 4D Physics
+
+The physics simulation implements:
+- **4D Newtonian mechanics**: F = ma in 4 dimensions
+- **Sphere-sphere collision**: Using 4D distance calculations
+- **Boundary collision**: Objects bounce off a 4D hypercube
+- **Energy conservation**: Kinetic energy (½mv²) + gravitational potential energy
+- **Impulse-based collision response**: Realistic momentum transfer
+
+Objects can collide from directions impossible in 3D space - through the W dimension!
 
 ### Understanding 4D Rotation
 
@@ -120,17 +175,31 @@ Rotations in 4D use 4×4 rotation matrices. For example, rotation in the XW plan
 ## Code Structure
 
 ### Files
-- `index.html`: Main HTML structure and UI
-- `4d-engine.js`: Core 4D mathematics engine
-  - `Vector4D`: 4D vector class
-  - `Rotation4D`: 4D rotation operations
-  - `Projection`: Projection pipeline
-  - `Object4D`: 4D object definitions
+
+#### Visualization Mode
+- `index.html`: Main HTML structure and UI for visualization mode
 - `simulation.js`: Rendering and animation loop
   - Canvas management
   - User input handling
   - FPS tracking
   - Chaos mode implementation
+
+#### Physics Mode
+- `physics.html`: HTML structure and UI for physics simulation
+- `physics-simulation.js`: Physics simulation engine
+  - Gravity application
+  - Collision detection and response
+  - Energy tracking
+  - Object spawning and management
+
+#### Shared Engine
+- `4d-engine.js`: Core 4D mathematics and physics engine
+  - `Vector4D`: 4D vector class with math operations
+  - `Rotation4D`: 4D rotation operations in all 6 planes
+  - `Projection`: 4D → 3D → 2D projection pipeline
+  - `Object4D`: 4D object definitions (tesseract, 16-cell, etc.)
+  - `PhysicsObject4D`: Physics-enabled 4D objects
+  - `Physics4D`: Collision detection and response system
 
 ### Key Classes
 
